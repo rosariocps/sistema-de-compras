@@ -1,0 +1,155 @@
+{# proveedores/lista.html — Lista todos los proveedores con filtros por nombre,
+   RUC, email y estado. Permite acceder a crear, editar y eliminar. #}
+{% extends 'base.html' %}
+{% block title %}Proveedores{% endblock %}
+
+{% block content %}
+<div class="row mt-3 mb-3 align-items-center">
+  <div class="col">
+    <h4 class="mb-0"><i class="bi bi-building"></i> Proveedores</h4>
+  </div>
+  <div class="col-auto">
+    <a href="{{ url_for('main.proveedores_nuevo') }}" class="btn btn-primary">
+      <i class="bi bi-plus-lg"></i> Nuevo Proveedor
+    </a>
+  </div>
+</div>
+
+<!-- Filtros -->
+<form method="GET" class="card shadow-sm mb-3">
+  <div class="card-body py-2">
+    <div class="row g-2 align-items-end">
+      <div class="col-sm-6 col-md-5">
+        <label class="form-label small mb-1">Buscar</label>
+        <input type="text" name="search" class="form-control form-control-sm"
+               placeholder="Nombre, RUC o email…" value="{{ search }}">
+      </div>
+      <div class="col-sm-4 col-md-3">
+        <label class="form-label small mb-1">Estado</label>
+        <select name="estado" class="form-select form-select-sm">
+          <option value="">Todos</option>
+          <option value="1" {% if estado == '1' %}selected{% endif %}>Activo</option>
+          <option value="0" {% if estado == '0' %}selected{% endif %}>Inactivo</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-search"></i> Filtrar
+        </button>
+        <a href="{{ url_for('main.proveedores_lista') }}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-x-lg"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- Tabla -->
+<div class="card shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Nombre</th>
+            <th>RUC</th>
+            <th>Teléfono</th>
+            <th>Email</th>
+            <th class="text-center">Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in proveedores %}
+          <tr>
+            <td class="text-muted small">{{ p.id }}</td>
+            <td class="fw-semibold">
+              <a href="{{ url_for('main.proveedores_detalle', proveedor_id=p.id) }}"
+                 class="text-decoration-none">{{ p.nombre }}</a>
+            </td>
+            <td>{{ p.ruc }}</td>
+            <td>{{ p.telefono or '—' }}</td>
+            <td>{{ p.email or '—' }}</td>
+            <td class="text-center">
+              {% if p.estado %}
+                <span class="badge bg-success">Activo</span>
+              {% else %}
+                <span class="badge bg-secondary">Inactivo</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              <a href="{{ url_for('main.proveedores_detalle', proveedor_id=p.id) }}"
+                 class="btn btn-sm btn-outline-info" title="Ver detalle">
+                <i class="bi bi-eye"></i>
+              </a>
+              <a href="{{ url_for('main.proveedores_editar', proveedor_id=p.id) }}"
+                 class="btn btn-sm btn-outline-warning" title="Editar">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <button type="button" class="btn btn-sm btn-outline-danger btn-del"
+                      title="Eliminar"
+                      data-url="{{ url_for('main.proveedores_eliminar', proveedor_id=p.id) }}"
+                      data-nombre="{{ p.nombre }}">
+                <i class="bi bi-trash"></i>
+              </button>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">
+              No se encontraron proveedores.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card-footer text-muted small">
+    Total: {{ proveedores | length }} proveedor(es)
+  </div>
+</div>
+
+<!-- Modal confirmación eliminar -->
+<form id="form-eliminar" method="POST" style="display:none;">
+  <input type="hidden" name="_method" value="DELETE">
+</form>
+
+<div class="modal fade" id="modalEliminar" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title text-danger"><i class="bi bi-exclamation-triangle"></i> Confirmar</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        ¿Eliminar proveedor <strong id="nombreEliminar"></strong>?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-sm btn-danger" id="btnConfirmarEliminar">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let urlEliminar = '';
+document.querySelectorAll('.btn-del').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    urlEliminar = this.dataset.url;
+    document.getElementById('nombreEliminar').textContent = this.dataset.nombre;
+    new bootstrap.Modal(document.getElementById('modalEliminar')).show();
+  });
+});
+document.getElementById('btnConfirmarEliminar').addEventListener('click', function () {
+  const form = document.getElementById('form-eliminar');
+  form.action = urlEliminar;
+  form.style.display = 'block';
+  form.submit();
+});
+</script>
+{% endblock %}

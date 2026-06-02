@@ -1,0 +1,109 @@
+{# proveedores/detalle.html — Muestra la información completa de un proveedor
+   y la lista de productos asociados a él. #}
+{% extends 'base.html' %}
+{% block title %}Proveedor — {{ proveedor.nombre }}{% endblock %}
+
+{% block content %}
+<div class="row mt-3 mb-3 align-items-center">
+  <div class="col">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.proveedores_lista') }}">Proveedores</a></li>
+        <li class="breadcrumb-item active">{{ proveedor.nombre }}</li>
+      </ol>
+    </nav>
+    <h4 class="mb-0">{{ proveedor.nombre }}</h4>
+  </div>
+  <div class="col-auto d-flex gap-2">
+    <a href="{{ url_for('main.proveedores_editar', proveedor_id=proveedor.id) }}"
+       class="btn btn-outline-warning btn-sm">
+      <i class="bi bi-pencil"></i> Editar
+    </a>
+    <button type="button" class="btn btn-outline-danger btn-sm"
+            onclick="document.getElementById('form-eliminar').submit()">
+      <i class="bi bi-trash"></i> Eliminar
+    </button>
+    <form id="form-eliminar" method="POST"
+          action="{{ url_for('main.proveedores_eliminar', proveedor_id=proveedor.id) }}"
+          style="display:none;"></form>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header"><i class="bi bi-info-circle"></i> Información</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">RUC</dt>
+          <dd class="col-sm-8">{{ proveedor.ruc }}</dd>
+          <dt class="col-sm-4">Dirección</dt>
+          <dd class="col-sm-8">{{ proveedor.direccion or '—' }}</dd>
+          <dt class="col-sm-4">Teléfono</dt>
+          <dd class="col-sm-8">{{ proveedor.telefono or '—' }}</dd>
+          <dt class="col-sm-4">Email</dt>
+          <dd class="col-sm-8">{{ proveedor.email or '—' }}</dd>
+          <dt class="col-sm-4">Estado</dt>
+          <dd class="col-sm-8">
+            {% if proveedor.estado %}
+              <span class="badge bg-success">Activo</span>
+            {% else %}
+              <span class="badge bg-secondary">Inactivo</span>
+            {% endif %}
+          </dd>
+          <dt class="col-sm-4">Registro</dt>
+          <dd class="col-sm-8 text-muted small">{{ proveedor.created_at }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-box-seam"></i> Productos asociados</span>
+        <a href="{{ url_for('main.productos_nuevo') }}" class="btn btn-sm btn-outline-success">
+          <i class="bi bi-plus-lg"></i> Nuevo Producto
+        </a>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Código</th>
+                <th>Nombre</th>
+                <th>Categoría</th>
+                <th class="text-end">Precio</th>
+                <th class="text-end">Stock</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for prod in productos %}
+              <tr>
+                <td class="small text-muted">{{ prod.codigo }}</td>
+                <td>
+                  <a href="{{ url_for('main.productos_detalle', producto_id=prod.id) }}"
+                     class="text-decoration-none">{{ prod.nombre }}</a>
+                </td>
+                <td>{{ prod.categoria or '—' }}</td>
+                <td class="text-end">S/ {{ "%.2f"|format(prod.precio_compra) }}</td>
+                <td class="text-end">
+                  <span class="badge {% if prod.stock <= 10 %}bg-danger{% else %}bg-success{% endif %}">
+                    {{ prod.stock }}
+                  </span>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="5" class="text-center text-muted py-3">Sin productos asociados.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

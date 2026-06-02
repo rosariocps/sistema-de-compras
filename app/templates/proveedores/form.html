@@ -1,0 +1,93 @@
+{# proveedores/form.html — Formulario de creación y edición de proveedores.
+   Se reutiliza para ambas operaciones; el título cambia según el contexto. #}
+{% extends 'base.html' %}
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="row mt-3 mb-3">
+  <div class="col">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.proveedores_lista') }}">Proveedores</a></li>
+        <li class="breadcrumb-item active">{{ titulo }}</li>
+      </ol>
+    </nav>
+    <h4 class="mb-0">{{ titulo }}</h4>
+  </div>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <form method="POST">
+          <div class="row g-3">
+
+            <div class="col-12">
+              <label class="form-label fw-semibold">Nombre <span class="text-danger">*</span></label>
+              <input type="text" name="nombre" class="form-control"
+                     value="{{ proveedor.nombre if proveedor else '' }}"
+                     minlength="3" maxlength="100" required>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">RUC <span class="text-danger">*</span></label>
+              <input type="text" name="ruc" class="form-control"
+                     value="{{ proveedor.ruc if proveedor else '' }}"
+                     maxlength="11" pattern="\d{11}"
+                     title="El RUC debe tener 11 dígitos" required>
+              <div class="form-text">11 dígitos numéricos.</div>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold">Teléfono</label>
+              <input type="text" name="telefono" class="form-control"
+                     value="{{ proveedor.telefono if proveedor else '' }}"
+                     maxlength="20" placeholder="Ej: 01-234-5678"
+                     pattern="^[\d\+\-\s]{7,20}$"
+                     title="Solo números, +, - y espacios. Mínimo 7 caracteres.">
+              <div class="form-text">Solo números, +, - y espacios. Mínimo 7 caracteres.</div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold">Dirección</label>
+              <input type="text" name="direccion" class="form-control"
+                     value="{{ proveedor.direccion if proveedor else '' }}"
+                     maxlength="200">
+            </div>
+
+            <div class="col-sm-8">
+              <label class="form-label fw-semibold">Email</label>
+              <input type="email" name="email" class="form-control"
+                     value="{{ proveedor.email if proveedor else '' }}"
+                     maxlength="100">
+            </div>
+
+            <div class="col-sm-4">
+              <label class="form-label fw-semibold">Estado</label>
+              <select name="estado" class="form-select">
+                <option value="1" {% if not proveedor or proveedor.estado|string == '1' %}selected{% endif %}>
+                  Activo
+                </option>
+                <option value="0" {% if proveedor and proveedor.estado|string == '0' %}selected{% endif %}>
+                  Inactivo
+                </option>
+              </select>
+            </div>
+
+          </div><!-- /row -->
+
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-save"></i> Guardar
+            </button>
+            <a href="{{ url_for('main.proveedores_lista') }}" class="btn btn-outline-secondary">
+              Cancelar
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
