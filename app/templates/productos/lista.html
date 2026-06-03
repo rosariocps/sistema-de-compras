@@ -1,0 +1,160 @@
+{# productos/lista.html — Lista todos los productos con filtros por nombre,
+   código, categoría y proveedor. Permite crear, editar y eliminar. #}
+{% extends 'base.html' %}
+{% block title %}Productos{% endblock %}
+
+{% block content %}
+<div class="row mt-3 mb-3 align-items-center">
+  <div class="col">
+    <h4 class="mb-0"><i class="bi bi-box-seam"></i> Productos</h4>
+  </div>
+  <div class="col-auto">
+    <a href="{{ url_for('main.productos_nuevo') }}" class="btn btn-primary">
+      <i class="bi bi-plus-lg"></i> Nuevo Producto
+    </a>
+  </div>
+</div>
+
+<!-- Filtros -->
+<form method="GET" class="card shadow-sm mb-3">
+  <div class="card-body py-2">
+    <div class="row g-2 align-items-end">
+      <div class="col-sm-4">
+        <label class="form-label small mb-1">Buscar</label>
+        <input type="text" name="search" class="form-control form-control-sm"
+               placeholder="Nombre o código…" value="{{ search }}">
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small mb-1">Categoría</label>
+        <select name="categoria" class="form-select form-select-sm">
+          <option value="">Todas</option>
+          {% for cat in categorias %}
+          <option value="{{ cat }}" {% if categoria == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small mb-1">Proveedor</label>
+        <select name="proveedor_id" class="form-select form-select-sm">
+          <option value="">Todos</option>
+          {% for prov in proveedores %}
+          <option value="{{ prov.id }}" {% if proveedor_f == prov.id|string %}selected{% endif %}>
+            {{ prov.nombre }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-search"></i> Filtrar
+        </button>
+        <a href="{{ url_for('main.productos_lista') }}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-x-lg"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- Tabla -->
+<div class="card shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Categoría</th>
+            <th>Proveedor</th>
+            <th class="text-end">Precio Compra</th>
+            <th class="text-end">Stock</th>
+            <th class="text-center">Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in productos %}
+          <tr>
+            <td class="small text-muted">{{ p.codigo }}</td>
+            <td class="fw-semibold">
+              <a href="{{ url_for('main.productos_detalle', producto_id=p.id) }}"
+                 class="text-decoration-none">{{ p.nombre }}</a>
+            </td>
+            <td>{{ p.categoria or '—' }}</td>
+            <td>{{ p.nombre_proveedor or '—' }}</td>
+            <td class="text-end">S/ {{ "%.2f"|format(p.precio_compra) }}</td>
+            <td class="text-end">
+              <span class="badge {% if p.stock <= 10 %}bg-danger{% elif p.stock <= 50 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                {{ p.stock }}
+              </span>
+            </td>
+            <td class="text-center">
+              {% if p.estado %}
+                <span class="badge bg-success">Activo</span>
+              {% else %}
+                <span class="badge bg-secondary">Inactivo</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              <a href="{{ url_for('main.productos_detalle', producto_id=p.id) }}"
+                 class="btn btn-sm btn-outline-info" title="Ver detalle">
+                <i class="bi bi-eye"></i>
+              </a>
+              <a href="{{ url_for('main.productos_editar', producto_id=p.id) }}"
+                 class="btn btn-sm btn-outline-warning" title="Editar">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <button type="button" class="btn btn-sm btn-outline-danger btn-del"
+                      data-url="{{ url_for('main.productos_eliminar', producto_id=p.id) }}"
+                      data-nombre="{{ p.nombre }}">
+                <i class="bi bi-trash"></i>
+              </button>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">No se encontraron productos.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card-footer text-muted small">Total: {{ productos | length }} producto(s)</div>
+</div>
+
+<form id="form-eliminar" method="POST" style="display:none;"></form>
+<div class="modal fade" id="modalEliminar" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title text-danger"><i class="bi bi-exclamation-triangle"></i> Confirmar</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">¿Eliminar producto <strong id="nombreEliminar"></strong>?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-sm btn-danger" id="btnConfirmar">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let urlEl = '';
+document.querySelectorAll('.btn-del').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    urlEl = this.dataset.url;
+    document.getElementById('nombreEliminar').textContent = this.dataset.nombre;
+    new bootstrap.Modal(document.getElementById('modalEliminar')).show();
+  });
+});
+document.getElementById('btnConfirmar').addEventListener('click', function () {
+  const f = document.getElementById('form-eliminar');
+  f.action = urlEl; f.style.display = 'block'; f.submit();
+});
+</script>
+{% endblock %}

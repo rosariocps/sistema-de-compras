@@ -1,0 +1,98 @@
+{# productos/detalle.html — Muestra la información completa de un producto,
+   incluyendo precio de compra y nivel de stock actual. #}
+{% extends 'base.html' %}
+{% block title %}Producto — {{ producto.nombre }}{% endblock %}
+
+{% block content %}
+<div class="row mt-3 mb-3 align-items-center">
+  <div class="col">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.productos_lista') }}">Productos</a></li>
+        <li class="breadcrumb-item active">{{ producto.nombre }}</li>
+      </ol>
+    </nav>
+    <h4 class="mb-0">{{ producto.nombre }}</h4>
+    <small class="text-muted">{{ producto.codigo }}</small>
+  </div>
+  <div class="col-auto d-flex gap-2">
+    <a href="{{ url_for('main.productos_editar', producto_id=producto.id) }}"
+       class="btn btn-outline-warning btn-sm">
+      <i class="bi bi-pencil"></i> Editar
+    </a>
+    <button type="button" class="btn btn-outline-danger btn-sm"
+            onclick="document.getElementById('form-el').submit()">
+      <i class="bi bi-trash"></i> Eliminar
+    </button>
+    <form id="form-el" method="POST"
+          action="{{ url_for('main.productos_eliminar', producto_id=producto.id) }}"
+          style="display:none;"></form>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header"><i class="bi bi-info-circle"></i> Información del Producto</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-5">Código</dt>
+          <dd class="col-sm-7 font-monospace">{{ producto.codigo }}</dd>
+          <dt class="col-sm-5">Categoría</dt>
+          <dd class="col-sm-7">{{ producto.categoria or '—' }}</dd>
+          <dt class="col-sm-5">Proveedor</dt>
+          <dd class="col-sm-7">
+            {% if producto.nombre_proveedor %}
+              {{ producto.nombre_proveedor }}
+            {% else %}—{% endif %}
+          </dd>
+          <dt class="col-sm-5">Descripción</dt>
+          <dd class="col-sm-7">{{ producto.descripcion or '—' }}</dd>
+          <dt class="col-sm-5">Estado</dt>
+          <dd class="col-sm-7">
+            {% if producto.estado %}
+              <span class="badge bg-success">Activo</span>
+            {% else %}
+              <span class="badge bg-secondary">Inactivo</span>
+            {% endif %}
+          </dd>
+          <dt class="col-sm-5">Registro</dt>
+          <dd class="col-sm-7 text-muted small">{{ producto.created_at }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm mb-3">
+      <div class="card-header"><i class="bi bi-currency-dollar"></i> Precio y Stock</div>
+      <div class="card-body text-center">
+        <div class="row">
+          <div class="col-6 border-end">
+            <div class="fs-1 fw-bold text-primary">S/ {{ "%.2f"|format(producto.precio_compra) }}</div>
+            <div class="text-muted small">Precio de Compra</div>
+          </div>
+          <div class="col-6">
+            <div class="fs-1 fw-bold
+              {% if producto.stock <= 10 %}text-danger
+              {% elif producto.stock <= 50 %}text-warning
+              {% else %}text-success{% endif %}">
+              {{ producto.stock }}
+            </div>
+            <div class="text-muted small">Unidades en Stock</div>
+            {% if producto.stock <= 10 %}
+              <span class="badge bg-danger mt-1">Stock crítico</span>
+            {% elif producto.stock <= 50 %}
+              <span class="badge bg-warning text-dark mt-1">Stock bajo</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="d-grid">
+      <a href="{{ url_for('main.ordenes_nueva') }}" class="btn btn-outline-primary">
+        <i class="bi bi-plus-lg"></i> Crear Orden de Compra
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
