@@ -1,0 +1,132 @@
+{# ordenes/detalle.html — Muestra la cabecera y el detalle completo de una orden.
+   Los botones de acción (aprobar, cancelar, recibir) cambian según el estado actual. #}
+{% extends 'base.html' %}
+{% block title %}Orden {{ orden.numero_orden }}{% endblock %}
+
+{% block content %}
+<div class="row mt-3 mb-3 align-items-center">
+  <div class="col">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.ordenes_lista') }}">Órdenes</a></li>
+        <li class="breadcrumb-item active">{{ orden.numero_orden }}</li>
+      </ol>
+    </nav>
+    <h4 class="mb-0">
+      Orden {{ orden.numero_orden }}
+      <span class="badge bg-{{ badge.get(orden.estado, 'secondary') }} ms-2 fs-6">
+        {{ orden.estado | capitalize }}
+      </span>
+    </h4>
+  </div>
+  <div class="col-auto d-flex gap-2 flex-wrap">
+    {% if orden.estado == 'pendiente' %}
+    <a href="{{ url_for('main.ordenes_editar', orden_id=orden.id) }}"
+       class="btn btn-sm btn-outline-warning">
+      <i class="bi bi-pencil"></i> Editar
+    </a>
+    <form method="POST" action="{{ url_for('main.ordenes_aprobar', orden_id=orden.id) }}" class="d-inline">
+      <button type="submit" class="btn btn-sm btn-primary">
+        <i class="bi bi-check-lg"></i> Aprobar
+      </button>
+    </form>
+    <form method="POST" action="{{ url_for('main.ordenes_cancelar', orden_id=orden.id) }}" class="d-inline">
+      <button type="submit" class="btn btn-sm btn-outline-danger"
+              onclick="return confirm('¿Cancelar esta orden?')">
+        <i class="bi bi-x-lg"></i> Cancelar
+      </button>
+    </form>
+    {% endif %}
+    {% if orden.estado == 'aprobado' %}
+    <a href="{{ url_for('main.ordenes_recibir', orden_id=orden.id) }}"
+       class="btn btn-sm btn-success">
+      <i class="bi bi-truck"></i> Registrar Recepción
+    </a>
+    <form method="POST" action="{{ url_for('main.ordenes_cancelar', orden_id=orden.id) }}" class="d-inline">
+      <button type="submit" class="btn btn-sm btn-outline-danger"
+              onclick="return confirm('¿Cancelar esta orden?')">
+        <i class="bi bi-x-lg"></i> Cancelar
+      </button>
+    </form>
+    {% endif %}
+    {% if orden.estado in ('pendiente', 'cancelado') %}
+    <form method="POST" action="{{ url_for('main.ordenes_eliminar', orden_id=orden.id) }}" class="d-inline">
+      <button type="submit" class="btn btn-sm btn-outline-danger"
+              onclick="return confirm('¿Eliminar esta orden permanentemente?')">
+        <i class="bi bi-trash"></i> Eliminar
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Cabecera -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header"><i class="bi bi-info-circle"></i> Datos de la Orden</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-5">N° Orden</dt>
+          <dd class="col-sm-7 font-monospace">{{ orden.numero_orden }}</dd>
+          <dt class="col-sm-5">Fecha</dt>
+          <dd class="col-sm-7">{{ orden.fecha }}</dd>
+          <dt class="col-sm-5">Proveedor</dt>
+          <dd class="col-sm-7">{{ orden.nombre_proveedor }}</dd>
+          <dt class="col-sm-5">Estado</dt>
+          <dd class="col-sm-7">
+            <span class="badge bg-{{ badge.get(orden.estado, 'secondary') }}">
+              {{ orden.estado | capitalize }}
+            </span>
+          </dd>
+          <dt class="col-sm-5">Total</dt>
+          <dd class="col-sm-7 fw-bold fs-5 text-primary">S/ {{ "%.2f"|format(orden.total) }}</dd>
+          <dt class="col-sm-5">Observaciones</dt>
+          <dd class="col-sm-7">{{ orden.observaciones or '—' }}</dd>
+          <dt class="col-sm-5">Creado</dt>
+          <dd class="col-sm-7 text-muted small">{{ orden.created_at }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detalle -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header"><i class="bi bi-list-ul"></i> Detalle de Productos</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Código</th>
+                <th>Producto</th>
+                <th class="text-end">Cant.</th>
+                <th class="text-end">Precio Unit.</th>
+                <th class="text-end">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in detalle %}
+              <tr>
+                <td class="small text-muted">{{ item.codigo_producto }}</td>
+                <td>{{ item.nombre_producto }}</td>
+                <td class="text-end">{{ item.cantidad }}</td>
+                <td class="text-end">S/ {{ "%.2f"|format(item.precio_unitario) }}</td>
+                <td class="text-end">S/ {{ "%.2f"|format(item.subtotal) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot class="table-light">
+              <tr>
+                <td colspan="4" class="text-end fw-bold">TOTAL</td>
+                <td class="text-end fw-bold text-primary">S/ {{ "%.2f"|format(orden.total) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

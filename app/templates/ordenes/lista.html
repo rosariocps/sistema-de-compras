@@ -1,0 +1,154 @@
+{# ordenes/lista.html — Lista todas las órdenes de compra con filtros por estado,
+   rango de fechas y búsqueda por número de orden o proveedor. #}
+{% extends 'base.html' %}
+{% block title %}Órdenes de Compra{% endblock %}
+
+{% block content %}
+<div class="row mt-3 mb-3 align-items-center">
+  <div class="col">
+    <h4 class="mb-0"><i class="bi bi-file-earmark-text"></i> Órdenes de Compra</h4>
+  </div>
+  <div class="col-auto">
+    <a href="{{ url_for('main.ordenes_nueva') }}" class="btn btn-primary">
+      <i class="bi bi-plus-lg"></i> Nueva Orden
+    </a>
+  </div>
+</div>
+
+<!-- Filtros -->
+<form method="GET" class="card shadow-sm mb-3">
+  <div class="card-body py-2">
+    <div class="row g-2 align-items-end">
+      <div class="col-sm-3">
+        <label class="form-label small mb-1">Buscar</label>
+        <input type="text" name="search" class="form-control form-control-sm"
+               placeholder="N° orden o proveedor…" value="{{ search }}">
+      </div>
+      <div class="col-sm-2">
+        <label class="form-label small mb-1">Estado</label>
+        <select name="estado" class="form-select form-select-sm">
+          <option value="">Todos</option>
+          <option value="pendiente"  {% if estado == 'pendiente'  %}selected{% endif %}>Pendiente</option>
+          <option value="aprobado"   {% if estado == 'aprobado'   %}selected{% endif %}>Aprobado</option>
+          <option value="recibido"   {% if estado == 'recibido'   %}selected{% endif %}>Recibido</option>
+          <option value="cancelado"  {% if estado == 'cancelado'  %}selected{% endif %}>Cancelado</option>
+        </select>
+      </div>
+      <div class="col-sm-2">
+        <label class="form-label small mb-1">Desde</label>
+        <input type="date" name="fecha_desde" class="form-control form-control-sm" value="{{ fecha_desde }}">
+      </div>
+      <div class="col-sm-2">
+        <label class="form-label small mb-1">Hasta</label>
+        <input type="date" name="fecha_hasta" class="form-control form-control-sm" value="{{ fecha_hasta }}">
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-search"></i> Filtrar
+        </button>
+        <a href="{{ url_for('main.ordenes_lista') }}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-x-lg"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- Tabla -->
+<div class="card shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>N° Orden</th>
+            <th>Fecha</th>
+            <th>Proveedor</th>
+            <th class="text-center">Estado</th>
+            <th class="text-end">Total</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in ordenes %}
+          <tr>
+            <td class="fw-semibold">{{ o.numero_orden }}</td>
+            <td>{{ o.fecha }}</td>
+            <td>{{ o.nombre_proveedor }}</td>
+            <td class="text-center">
+              <span class="badge bg-{{ badge.get(o.estado, 'secondary') }}">
+                {{ o.estado | capitalize }}
+              </span>
+            </td>
+            <td class="text-end">S/ {{ "%.2f"|format(o.total) }}</td>
+            <td class="text-center">
+              <a href="{{ url_for('main.ordenes_detalle', orden_id=o.id) }}"
+                 class="btn btn-sm btn-outline-info" title="Ver detalle">
+                <i class="bi bi-eye"></i>
+              </a>
+              {% if o.estado == 'pendiente' %}
+              <a href="{{ url_for('main.ordenes_editar', orden_id=o.id) }}"
+                 class="btn btn-sm btn-outline-warning" title="Editar">
+                <i class="bi bi-pencil"></i>
+              </a>
+              {% endif %}
+              {% if o.estado in ('pendiente', 'cancelado') %}
+              <button type="button" class="btn btn-sm btn-outline-danger btn-del"
+                      data-url="{{ url_for('main.ordenes_eliminar', orden_id=o.id) }}"
+                      data-nombre="{{ o.numero_orden }}">
+                <i class="bi bi-trash"></i>
+              </button>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">No se encontraron órdenes.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card-footer text-muted small">Total: {{ ordenes | length }} orden(es)</div>
+</div>
+
+<form id="form-eliminar" method="POST" style="display:none;"></form>
+<div class="modal fade" id="modalEliminar" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title text-danger"><i class="bi bi-exclamation-triangle"></i> Confirmar</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">¿Eliminar orden <strong id="nombreEliminar"></strong>?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-sm btn-danger" id="btnConfirmar">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let urlEl = '';
+document.querySelectorAll('.btn-del').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    urlEl = this.dataset.url;
+    document.getElementById('nombreEliminar').textContent = this.dataset.nombre;
+    new bootstrap.Modal(document.getElementById('modalEliminar')).show();
+  });
+});
+function confirmarEliminar(url, nombre) {
+  urlEl = url;
+  document.getElementById('nombreEliminar').textContent = nombre;
+  new bootstrap.Modal(document.getElementById('modalEliminar')).show();
+}
+document.getElementById('btnConfirmar').addEventListener('click', function () {
+  const f = document.getElementById('form-eliminar');
+  f.action = urlEl; f.style.display = 'block'; f.submit();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,243 @@
+{# ordenes/form.html — Formulario de creación y edición de órdenes de compra.
+   Incluye líneas de detalle dinámicas (agregar/quitar productos con JavaScript). #}
+{% extends 'base.html' %}
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="row mt-3 mb-3">
+  <div class="col">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.ordenes_lista') }}">Órdenes</a></li>
+        <li class="breadcrumb-item active">{{ titulo }}</li>
+      </ol>
+    </nav>
+    <h4 class="mb-0">{{ titulo }}</h4>
+  </div>
+</div>
+
+<form method="POST" id="form-orden">
+  <div class="row g-3">
+
+    <!-- Cabecera -->
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header"><i class="bi bi-info-circle"></i> Datos Generales</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-sm-4">
+              <label class="form-label fw-semibold">N° Orden</label>
+              <input type="hidden" name="numero_orden"
+                     value="{{ orden.numero_orden if orden else numero_suger }}">
+              <p class="form-control-plaintext fw-semibold text-secondary mb-0">
+                {{ orden.numero_orden if orden else numero_suger }}
+              </p>
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label fw-semibold">Fecha <span class="text-danger">*</span></label>
+              <input type="date" name="fecha" class="form-control"
+                     value="{{ orden.fecha if orden else hoy }}"
+                     max="{{ hoy }}" required>
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label fw-semibold">Proveedor <span class="text-danger">*</span></label>
+              <select name="proveedor_id" class="form-select" required>
+                <option value="">Seleccionar…</option>
+                {% for prov in proveedores %}
+                <option value="{{ prov.id }}"
+                  {% if orden and orden.proveedor_id|string == prov.id|string %}selected{% endif %}>
+                  {{ prov.nombre }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Observaciones</label>
+              <textarea name="observaciones" class="form-control" rows="2"
+                        maxlength="500">{{ orden.observaciones if orden else '' }}</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detalle de productos -->
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-list-ul"></i> Productos</span>
+          <button type="button" class="btn btn-sm btn-outline-success" id="btn-agregar">
+            <i class="bi bi-plus-lg"></i> Agregar producto
+          </button>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-sm mb-0" id="tabla-detalle">
+              <thead class="table-light">
+                <tr>
+                  <th style="min-width:220px">Producto <span class="text-danger">*</span></th>
+                  <th style="width:110px">Cantidad <span class="text-danger">*</span></th>
+                  <th style="width:140px">Precio Unit. <span class="text-danger">*</span></th>
+                  <th style="width:130px" class="text-end">Subtotal</th>
+                  <th style="width:50px"></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-detalle">
+                <!-- Filas existentes al editar -->
+                {% for item in detalle %}
+                <tr>
+                  <td>
+                    <select name="producto_id[]" class="form-select form-select-sm sel-producto" required>
+                      <option value="">Seleccionar…</option>
+                      {% for p in productos %}
+                      <option value="{{ p.id }}"
+                              data-precio="{{ p.precio_compra }}"
+                        {% if p.id == item.producto_id %}selected{% endif %}>
+                        {{ p.codigo }} — {{ p.nombre }}
+                      </option>
+                      {% endfor %}
+                    </select>
+                  </td>
+                  <td>
+                    <input type="number" name="cantidad[]" class="form-control form-control-sm inp-cantidad"
+                           value="{{ item.cantidad }}" min="1" required>
+                  </td>
+                  <td>
+                    <div class="input-group input-group-sm">
+                      <span class="input-group-text">S/</span>
+                      <input type="number" name="precio_unitario[]" class="form-control inp-precio"
+                             value="{{ item.precio_unitario }}" min="0.01" step="0.01" required>
+                    </div>
+                  </td>
+                  <td class="text-end align-middle">
+                    <span class="subtotal fw-semibold">
+                      S/ {{ "%.2f"|format(item.subtotal) }}
+                    </span>
+                  </td>
+                  <td class="text-center align-middle">
+                    <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar-fila">
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+              <tfoot>
+                <tr class="table-light">
+                  <td colspan="3" class="text-end fw-bold">TOTAL</td>
+                  <td class="text-end fw-bold text-primary" id="total-general">S/ 0.00</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Botones -->
+    <div class="col-12 d-flex gap-2 pb-4">
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-save"></i> Guardar Orden
+      </button>
+      <a href="{{ url_for('main.ordenes_lista') }}" class="btn btn-outline-secondary">
+        Cancelar
+      </a>
+    </div>
+
+  </div>
+</form>
+
+<!-- Plantilla de fila (oculta, clonada por JS) -->
+<template id="fila-template">
+  <tr>
+    <td>
+      <select name="producto_id[]" class="form-select form-select-sm sel-producto" required>
+        <option value="">Seleccionar…</option>
+        {% for p in productos %}
+        <option value="{{ p.id }}" data-precio="{{ p.precio_compra }}">
+          {{ p.codigo }} — {{ p.nombre }}
+        </option>
+        {% endfor %}
+      </select>
+    </td>
+    <td>
+      <input type="number" name="cantidad[]" class="form-control form-control-sm inp-cantidad"
+             value="1" min="1" required>
+    </td>
+    <td>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text">S/</span>
+        <input type="number" name="precio_unitario[]" class="form-control inp-precio"
+               value="0.00" min="0.01" step="0.01" required>
+      </div>
+    </td>
+    <td class="text-end align-middle">
+      <span class="subtotal fw-semibold">S/ 0.00</span>
+    </td>
+    <td class="text-center align-middle">
+      <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar-fila">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </td>
+  </tr>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const tbody = document.getElementById('tbody-detalle');
+
+  // Agregar fila
+  document.getElementById('btn-agregar').addEventListener('click', function () {
+    const tmpl = document.getElementById('fila-template').content.cloneNode(true);
+    tbody.appendChild(tmpl);
+    bindFila(tbody.lastElementChild);
+    recalcularTotal();
+  });
+
+  // Vincular eventos a una fila
+  function bindFila(fila) {
+    fila.querySelector('.sel-producto').addEventListener('change', function () {
+      const opt = this.options[this.selectedIndex];
+      const precio = opt.getAttribute('data-precio') || '0';
+      fila.querySelector('.inp-precio').value = parseFloat(precio).toFixed(2);
+      recalcularSubtotal(fila);
+    });
+    fila.querySelector('.inp-cantidad').addEventListener('input', () => recalcularSubtotal(fila));
+    fila.querySelector('.inp-precio').addEventListener('input', () => recalcularSubtotal(fila));
+    fila.querySelector('.btn-eliminar-fila').addEventListener('click', function () {
+      fila.remove();
+      recalcularTotal();
+    });
+  }
+
+  function recalcularSubtotal(fila) {
+    const cant   = parseFloat(fila.querySelector('.inp-cantidad').value);
+    const precio = parseFloat(fila.querySelector('.inp-precio').value);
+    // Si alguno no es número válido o es <= 0, mostrar 0.00 sin calcular
+    const sub = (!isNaN(cant) && !isNaN(precio) && cant > 0 && precio > 0)
+                ? cant * precio
+                : 0;
+    fila.querySelector('.subtotal').textContent = 'S/ ' + sub.toFixed(2);
+    recalcularTotal();
+  }
+
+  function recalcularTotal() {
+    let total = 0;
+    document.querySelectorAll('#tbody-detalle .subtotal').forEach(function (el) {
+      total += parseFloat(el.textContent.replace('S/ ', '')) || 0;
+    });
+    document.getElementById('total-general').textContent = 'S/ ' + total.toFixed(2);
+  }
+
+  // Vincular filas existentes (modo edición)
+  document.querySelectorAll('#tbody-detalle tr').forEach(bindFila);
+  recalcularTotal();
+
+  // Si no hay filas al cargar, agregar una vacía
+  if (tbody.rows.length === 0) {
+    document.getElementById('btn-agregar').click();
+  }
+</script>
+{% endblock %}
