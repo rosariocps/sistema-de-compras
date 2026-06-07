@@ -1,0 +1,78 @@
+{# recepciones/detalle.html — Muestra la información de una recepción registrada
+   junto con los productos y cantidades recibidas de la orden asociada. #}
+{% extends 'base.html' %}
+{% block title %}Recepción #{{ recepcion.id }}{% endblock %}
+
+{% block content %}
+<div class="row mt-3 mb-3 align-items-center">
+  <div class="col">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.recepciones_lista') }}">Recepciones</a></li>
+        <li class="breadcrumb-item active">Recepción #{{ recepcion.id }}</li>
+      </ol>
+    </nav>
+    <h4 class="mb-0"><i class="bi bi-truck"></i> Recepción #{{ recepcion.id }}</h4>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header"><i class="bi bi-info-circle"></i> Información</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-5">N° Orden</dt>
+          <dd class="col-sm-7">
+            <a href="{{ url_for('main.ordenes_detalle', orden_id=recepcion.orden_id) }}">
+              {{ recepcion.numero_orden }}
+            </a>
+          </dd>
+          <dt class="col-sm-5">Proveedor</dt>
+          <dd class="col-sm-7">{{ recepcion.nombre_proveedor }}</dd>
+          <dt class="col-sm-5">Fecha Recepción</dt>
+          <dd class="col-sm-7">{{ recepcion.fecha_recepcion }}</dd>
+          <dt class="col-sm-5">Usuario</dt>
+          <dd class="col-sm-7">{{ recepcion.usuario }}</dd>
+          <dt class="col-sm-5">Observaciones</dt>
+          <dd class="col-sm-7">{{ recepcion.observaciones or '—' }}</dd>
+          <dt class="col-sm-5">Registrado</dt>
+          <dd class="col-sm-7 text-muted small">{{ recepcion.created_at }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header"><i class="bi bi-box-seam"></i> Productos Recibidos</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Código</th>
+                <th>Producto</th>
+                <th class="text-end">Cantidad</th>
+                <th class="text-end">Precio Unit.</th>
+                <th class="text-end">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in detalle %}
+              <tr>
+                <td class="small text-muted">{{ item.codigo_producto }}</td>
+                <td>{{ item.nombre_producto }}</td>
+                <td class="text-end">{{ item.cantidad }}</td>
+                <td class="text-end">S/ {{ "%.2f"|format(item.precio_unitario) }}</td>
+                <td class="text-end">S/ {{ "%.2f"|format(item.subtotal) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

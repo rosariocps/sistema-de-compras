@@ -1,0 +1,101 @@
+{# recepciones/form.html — Formulario para registrar la recepción de una orden aprobada.
+   Al confirmar, actualiza el stock de cada producto y cierra la orden como 'recibido'. #}
+{% extends 'base.html' %}
+{% block title %}Registrar Recepción{% endblock %}
+
+{% block content %}
+<div class="row mt-3 mb-3">
+  <div class="col">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.ordenes_lista') }}">Órdenes</a></li>
+        <li class="breadcrumb-item">
+          <a href="{{ url_for('main.ordenes_detalle', orden_id=orden.id) }}">{{ orden.numero_orden }}</a>
+        </li>
+        <li class="breadcrumb-item active">Registrar Recepción</li>
+      </ol>
+    </nav>
+    <h4 class="mb-0"><i class="bi bi-truck"></i> Registrar Recepción de Mercadería</h4>
+    <small class="text-muted">Orden: <strong>{{ orden.numero_orden }}</strong> — {{ orden.nombre_proveedor }}</small>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Resumen de productos -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header"><i class="bi bi-box-seam"></i> Productos a Recibir</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Producto</th>
+                <th class="text-end">Cantidad</th>
+                <th class="text-end">Precio Unit.</th>
+                <th class="text-end">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in detalle %}
+              <tr>
+                <td>{{ item.nombre_producto }}</td>
+                <td class="text-end">{{ item.cantidad }}</td>
+                <td class="text-end">S/ {{ "%.2f"|format(item.precio_unitario) }}</td>
+                <td class="text-end">S/ {{ "%.2f"|format(item.subtotal) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot class="table-light">
+              <tr>
+                <td colspan="3" class="text-end fw-bold">TOTAL</td>
+                <td class="text-end fw-bold text-primary">S/ {{ "%.2f"|format(orden.total) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="alert alert-info mt-2 small">
+      <i class="bi bi-info-circle"></i>
+      Al confirmar la recepción, el stock de cada producto se actualizará automáticamente
+      y la orden pasará a estado <strong>Recibido</strong>.
+    </div>
+  </div>
+
+  <!-- Formulario -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header"><i class="bi bi-pencil-square"></i> Datos de Recepción</div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Fecha de Recepción <span class="text-danger">*</span></label>
+            <input type="date" name="fecha_recepcion" class="form-control"
+                   value="{{ hoy }}" max="{{ hoy }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Usuario <span class="text-danger">*</span></label>
+            <input type="text" name="usuario" class="form-control"
+                   value="" placeholder="Ingrese su nombre completo"
+                   minlength="3" maxlength="50" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Observaciones</label>
+            <textarea name="observaciones" class="form-control" rows="3"
+                      maxlength="500"
+                      placeholder="Observaciones sobre la recepción…"></textarea>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success">
+              <i class="bi bi-check-lg"></i> Confirmar Recepción
+            </button>
+            <a href="{{ url_for('main.ordenes_detalle', orden_id=orden.id) }}"
+               class="btn btn-outline-secondary">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
