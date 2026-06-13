@@ -1,0 +1,9 @@
+# Development / CI dependencies (testing, coverage, static analysis, plotting).
+# Installed on top of requirements.txt in the test job and locally.
+pytest==8.3.4
+pytest-cov==6.0.0
+flake8==7.1.1
+matplotlib==3.9.2
+# Pruebas funcionales de extremo a extremo (Experimento 4). Requieren la app
+# levantada con docker compose; no forman parte de la suite unitaria.
+selenium==4.45.0
