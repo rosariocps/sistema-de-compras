@@ -1,0 +1,129 @@
+name: CI/CD - Sistema de Compras
+
+# Triggers:
+#   - push to main / pull request  -> normal continuous testing
+#   - workflow_dispatch            -> manual button, used to run the
+#                                     repeated deployments of the experiment
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  # ── Static analysis ─────────────────────────────────────────────
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install flake8
+        run: pip install flake8==7.1.1
+      - name: Run flake8
+        run: flake8 .
+
+  # ── Automated tests + coverage ──────────────────────────────────
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install MySQL client build dependencies
+        run: sudo apt-get update && sudo apt-get install -y default-libmysqlclient-dev pkg-config gcc
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Run pytest with coverage
+        run: pytest --cov=app --cov-report=term-missing --cov-report=xml
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
+
+  # ── Build the Docker image ──────────────────────────────────────
+  build:
+    needs: [ lint, test ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t sistema-compras:${{ github.sha }} .
+
+  # ── Deploy (bring the stack up and verify it responds) ──────────
+  deploy:
+    needs: [ build ]
+    runs-on: ubuntu-latest
+    env:
+      MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD || 'testpass' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy stack with docker compose
+        run: docker compose up -d --build
+      - name: Wait for the app to respond
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:5000/ >/dev/null 2>&1; then
+              echo "Application is up."
+              exit 0
+            fi
+            echo "Waiting for app... ($i)"
+            sleep 3
+          done
+          echo "App did not start in time. Logs:"
+          docker compose logs
+          exit 1
+      - name: Smoke check (dashboard returns content)
+        run: curl -fsS http://localhost:5000/ | head -c 200
+      - name: Health check (monitoring endpoint)
+        run: |
+          echo "Consultando el endpoint de salud /health..."
+          curl -fsS http://localhost:5000/health
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+
+  # ── End-to-end functional tests (Selenium) ──────────────────────
+  # Ejecuta las pruebas funcionales de extremo a extremo contra la
+  # aplicación completa desplegada en contenedores. Integra el
+  # Experimento 4 al pipeline: las pruebas E2E se vuelven continuas.
+  e2e:
+    needs: [ build ]
+    runs-on: ubuntu-latest
+    # Las pruebas E2E dependen del navegador y del entorno del runner; se
+    # marcan como no bloqueantes para que su sensibilidad ambiental no
+    # detenga el pipeline (las pruebas se ejecutan y verifican en local).
+    continue-on-error: true
+    env:
+      MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD || 'testpass' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Start application stack
+        run: docker compose up -d --build
+      - name: Wait for the app to be healthy
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:5000/health >/dev/null 2>&1; then
+              echo "Application is healthy."
+              exit 0
+            fi
+            echo "Waiting for app... ($i)"
+            sleep 3
+          done
+          echo "App did not become healthy in time. Logs:"
+          docker compose logs
+          exit 1
+      - name: Install E2E dependencies
+        run: pip install selenium==4.45.0 pytest==8.3.4
+      - name: Run end-to-end tests (Selenium)
+        run: pytest tests_e2e -q
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
