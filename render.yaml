@@ -1,0 +1,33 @@
+# render.yaml — Blueprint de despliegue continuo (Render.com).
+#
+# Define el despliegue automático de la aplicación a un entorno persistente en
+# la nube. Con "autoDeploy: true", cada push a la rama main dispara un nuevo
+# despliegue sin intervención manual (despliegue continuo). El campo
+# "healthCheckPath" integra el endpoint de monitoreo /health: Render consulta
+# esa ruta y solo mantiene activa la versión si responde correctamente.
+#
+# La base de datos MySQL se provee como servicio gestionado externo (por
+# ejemplo, Railway, Aiven o PlanetScale) y sus credenciales se configuran como
+# variables de entorno en el panel de Render (marcadas con sync: false).
+
+services:
+  - type: web
+    name: sistema-compras
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    autoDeploy: true            # Despliegue continuo en cada push a main
+    healthCheckPath: /health    # Monitoreo del entorno tras cada despliegue
+    envVars:
+      - key: MYSQL_HOST
+        sync: false
+      - key: MYSQL_USER
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: MYSQL_DB
+        sync: false
+      - key: MYSQL_PORT
+        value: "3306"
+      - key: SECRET_KEY
+        sync: false
